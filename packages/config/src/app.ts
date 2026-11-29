@@ -12,7 +12,28 @@ export const DASHBOARD_SUBDOMAIN = 'app';
 /**
  * Subdomains that a business can never take as its store address.
  */
-export const RESERVED_SUBDOMAINS = ['app', 'www', 'api', 'admin', 'widget'] as const;
+/**
+ * Names a seller cannot pick for their store: our own hosts, plus names that already have their
+ * own DNS records (photos on R2, email sending through Resend), which would win over the
+ * wildcard `*` record and never reach the store.
+ */
+export const RESERVED_SUBDOMAINS = [
+  'app',
+  'www',
+  'api',
+  'admin',
+  'widget',
+  'media',
+  'send',
+  'rsend',
+  'mail',
+  'email',
+  'status',
+  'help',
+  'support',
+  'blog',
+  'docs',
+] as const;
 
 export type ReservedSubdomain = (typeof RESERVED_SUBDOMAINS)[number];
 
