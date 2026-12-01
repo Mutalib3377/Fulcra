@@ -4,6 +4,7 @@ import { Landmark } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getDashboardContext } from '@/lib/auth';
 import { PayoutForm } from './payout-form';
+import { RemoveAccount } from './remove-account';
 import { BackLink } from '@/components/page-header';
 
 export const metadata: Metadata = { title: 'Get paid' };
@@ -32,14 +33,17 @@ export default async function PaymentsSettingsPage() {
 
       {settings.configured && (
         <Card>
-          <CardContent className="flex items-center gap-3 pt-4 sm:pt-6">
-            <Landmark className="size-6 text-primary" aria-hidden />
-            <div>
-              <p className="font-medium">{settings.accountName}</p>
-              <p className="text-sm text-muted-foreground">
-                {settings.bankName} · ••••{settings.accountLast4}
-              </p>
+          <CardContent className="flex flex-col gap-3 pt-4 sm:pt-6">
+            <div className="flex items-center gap-3">
+              <Landmark className="size-6 text-primary" aria-hidden />
+              <div>
+                <p className="font-medium">{settings.accountName}</p>
+                <p className="text-sm text-muted-foreground">
+                  {settings.bankName} · ••••{settings.accountLast4}
+                </p>
+              </div>
             </div>
+            {membership.role === 'owner' && <RemoveAccount />}
           </CardContent>
         </Card>
       )}

@@ -8,6 +8,7 @@ import {
   listBanks,
   resolveBankAccount,
   savePayoutAccount,
+  removePayoutAccount,
 } from '../src/payments/payout';
 import {
   createPaymentLink,
@@ -96,6 +97,26 @@ describe('payout setup', () => {
     expect(await getPayoutSettings(actor)).toMatchObject({
       bankName: 'Access Bank',
       accountLast4: '3210',
+    });
+  });
+
+  it('owner removes the account: payments stop until a new one is added', async () => {
+    const { actor } = await shopWithStock(1);
+    await savePayoutAccount(actor, { bankCode: '058', accountNumber: '0123456789' });
+    const staff = await addMember(actor, 'staff');
+    await expect(removePayoutAccount(staff)).rejects.toMatchObject({ code: 'forbidden' });
+
+    expect(await removePayoutAccount(actor)).toMatchObject({ configured: false });
+    expect(await getPayoutSettings(actor)).toEqual({
+      configured: false,
+      bankName: null,
+      accountName: null,
+      accountLast4: null,
+    });
+    await savePayoutAccount(actor, { bankCode: '044', accountNumber: '9876543210' });
+    expect(await getPayoutSettings(actor)).toMatchObject({
+      configured: true,
+      bankName: 'Access Bank',
     });
   });
 
