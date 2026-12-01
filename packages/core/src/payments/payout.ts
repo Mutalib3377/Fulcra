@@ -163,3 +163,25 @@ export async function savePayoutAccount(
     accountLast4: data.accountNumber.slice(-4),
   };
 }
+
+/**
+ * Removes the business's bank account: no new online payments (links, store checkout, transfer
+ * accounts) until one is added again. Owner only. The subaccount is left alone at Paystack, so
+ * payments customers already started still settle to that account and never to Fulcra.
+ */
+export async function removePayoutAccount(actor: ActorContext): Promise<PayoutSettings> {
+  await withTenant(actor.businessId, async (tx) => {
+    await requireMember(tx, actor, ['owner']);
+    await tx
+      .update(schema.businesses)
+      .set({
+        paystackSubaccountCode: null,
+        payoutBankCode: null,
+        payoutBankName: null,
+        payoutAccountName: null,
+        payoutAccountLast4: null,
+      })
+      .where(eq(schema.businesses.id, actor.businessId));
+  });
+  return { configured: false, bankName: null, accountName: null, accountLast4: null };
+}
