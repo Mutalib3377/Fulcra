@@ -147,10 +147,23 @@ class HttpPaystackClient implements PaystackClient {
     } catch {
       throw new CoreError('conflict', 'Could not reach Paystack. Please try again.');
     }
-    const json: unknown = await res.json().catch(() => ({}));
+    const text = await res.text().catch(() => '');
+    let json: unknown = {};
+    try {
+      json = JSON.parse(text);
+    } catch {
+      // Not JSON: handled below.
+    }
     const parsed = envelope.safeParse(json);
     if (!res.ok || !parsed.success || !parsed.data.status) {
-      const message = parsed.success ? parsed.data.message : `Paystack error ${res.status}`;
+      const message =
+        parsed.success && parsed.data.message
+          ? parsed.data.message
+          : `Paystack error ${res.status}`;
+      // Paystack's own words help when a request is refused (never contains our key).
+      console.warn(
+        `[paystack] ${method} ${path.split('?')[0]} → ${res.status}: ${text.slice(0, 300)}`,
+      );
       throw new PaystackError(message, res.status);
     }
     return schema.parse(parsed.data.data);

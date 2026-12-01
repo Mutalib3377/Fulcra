@@ -85,6 +85,20 @@ describe('payout setup', () => {
     });
   });
 
+  it('changing the account works even when Paystack no longer knows the old subaccount', async () => {
+    const { actor } = await shopWithStock(1);
+    await savePayoutAccount(actor, { bankCode: '058', accountNumber: '0123456789' });
+    // Paystack lost the subaccount (e.g. made with the test key before switching to live).
+    paystack.subaccounts.clear();
+    await savePayoutAccount(actor, { bankCode: '044', accountNumber: '9876543210' });
+    expect(paystack.subaccounts.size).toBe(1);
+    expect([...paystack.subaccounts.values()][0]).toMatchObject({ bankCode: '044' });
+    expect(await getPayoutSettings(actor)).toMatchObject({
+      bankName: 'Access Bank',
+      accountLast4: '3210',
+    });
+  });
+
   it('rejects bad accounts and non-owners', async () => {
     const { actor } = await shopWithStock(1);
     await expect(

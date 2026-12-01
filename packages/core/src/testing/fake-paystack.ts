@@ -1,5 +1,9 @@
 import { createHmac } from 'node:crypto';
-import type { PaystackClient, PaystackVerifiedTransaction } from '../payments/paystack';
+import {
+  PaystackError,
+  type PaystackClient,
+  type PaystackVerifiedTransaction,
+} from '../payments/paystack';
 
 export const TEST_SECRET = 'sk_test_fulcra_fake_key';
 
@@ -77,6 +81,7 @@ export class FakePaystack implements PaystackClient {
     code: string,
     input: { businessName: string; bankCode: string; accountNumber: string },
   ) {
+    if (!this.subaccounts.has(code)) throw new PaystackError('Subaccount not found', 404);
     this.subaccounts.set(code, input);
     return { subaccountCode: code };
   }

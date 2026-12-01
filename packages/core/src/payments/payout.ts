@@ -85,6 +85,26 @@ export async function resolveBankAccount(
 }
 
 /**
+ * Moves an existing subaccount to the new bank account. If Paystack no longer knows the saved
+ * subaccount (404: it was made with another key, e.g. test before live, or removed at Paystack),
+ * a new one is created instead, so the seller is never stuck with an account they cannot change.
+ */
+async function updateOrRecreateSubaccount(
+  code: string,
+  details: { businessName: string; bankCode: string; accountNumber: string },
+): Promise<string> {
+  const paystack = getPaystackClient();
+  try {
+    return (await paystack.updateSubaccount(code, details)).subaccountCode;
+  } catch (error) {
+    if (error instanceof PaystackError && error.status === 404) {
+      return (await paystack.createSubaccount(details)).subaccountCode;
+    }
+    throw error;
+  }
+}
+
+/**
  * Saves where the business is paid: creates (or updates) its Paystack subaccount so payments
  * settle straight to the seller (docs/decisions/0001). Owner only.
  */
@@ -115,7 +135,7 @@ export async function savePayoutAccount(
   let subaccountCode: string;
   try {
     subaccountCode = business.code
-      ? (await paystack.updateSubaccount(business.code, details)).subaccountCode
+      ? await updateOrRecreateSubaccount(business.code, details)
       : (await paystack.createSubaccount(details)).subaccountCode;
   } catch (error) {
     if (error instanceof PaystackError) {
