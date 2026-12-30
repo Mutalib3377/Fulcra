@@ -1,0 +1,50 @@
+# Fulcra on one server (e.g. Oracle Cloud's free ARM server): the app container
+# (web + worker + migrations, same image as the free Render setup) and a Cloudflare Tunnel.
+# No ports are opened on the server: Cloudflare reaches the app through the tunnel.
+# Run from the repo root through deploy/vps/update.sh (it passes --env-file .env).
+name: fulcra
+
+services:
+  app:
+    build:
+      context: ../..
+      dockerfile: deploy/free/Dockerfile
+      # Baked into the build (static landing page and browser code).
+      args:
+        ROOT_DOMAIN: ${ROOT_DOMAIN}
+        NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
+        NEXT_PUBLIC_SENTRY_ENVIRONMENT: ${NEXT_PUBLIC_SENTRY_ENVIRONMENT:-production}
+        NEXT_PUBLIC_POSTHOG_KEY: ${NEXT_PUBLIC_POSTHOG_KEY:-}
+        NEXT_PUBLIC_POSTHOG_HOST: ${NEXT_PUBLIC_POSTHOG_HOST:-https://eu.i.posthog.com}
+    image: fulcra-app
+    env_file: ../../.env
+    environment:
+      # More memory than Render's free 512 MB: share it between the two processes.
+      WEB_MEMORY_MB: ${WEB_MEMORY_MB:-1536}
+      WORKER_MEMORY_MB: ${WORKER_MEMORY_MB:-768}
+    # Only reachable from this server (the tunnel and local checks).
+    ports:
+      - '127.0.0.1:3000:3000'
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/api/health']
+      interval: 30s
+      timeout: 5s
+      start_period: 120s
+      retries: 3
+    logging:
+      driver: json-file
+      options: { max-size: '20m', max-file: '5' }
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      # From Cloudflare Zero Trust → Networks → Tunnels (the token in the install command).
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN in .env}
+    depends_on:
+      - app
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: '10m', max-file: '3' }
