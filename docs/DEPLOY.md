@@ -6,6 +6,8 @@ How to put Fulcra online: Supabase (database and login), Cloudflare (domain and 
 
 Never paste keys into chat, commits or issues. Type them only into the dashboards named below.
 
+**Own server instead of Render:** to run on one server (for example Oracle Cloud's free ARM server) behind a Cloudflare Tunnel, follow `deploy/vps/README.md` instead of section 3. Everything else here (Supabase, Cloudflare, payments, WhatsApp, monitoring) stays the same.
+
 ## 0. Before you start
 
 Accounts you need: Render, Supabase, Cloudflare (with the domain added), Paystack, Meta for Developers, Anthropic, Sentry and PostHog. Sentry and PostHog are optional; the app runs without them.
