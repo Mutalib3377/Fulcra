@@ -25,6 +25,14 @@ Never paste keys into chat, commits or issues. Type them yourself into `.env` on
    - If it says **"Out of capacity"**, try another availability domain, or try again later (early morning in Europe often works).
 4. When the instance shows **Running**, copy its **Public IP address**.
 
+**If every domain is "Out of capacity"**, let Oracle retry by itself. Open **Cloud Shell** (the `>_` icon at the top of the Oracle console) and run:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Mutalib3377/Fulcra/main/deploy/vps/oracle-create.sh -o oracle-create.sh && bash oracle-create.sh
+```
+
+`oracle-create.sh` creates the network once (public subnet, internet gateway), makes an SSH key in Cloud Shell (`~/.ssh/fulcra`), and tries 2 OCPUs / 12 GB, then 1 OCPU / 6 GB, in every availability domain every minute until one works. Then it prints the public IP. It creates nothing if an Ampere server already exists. Cloud Shell closes after about 20 minutes without typing: press Enter now and then, or reopen it and run the same command again. Connect from Cloud Shell with `ssh -i ~/.ssh/fulcra ubuntu@<PUBLIC_IP>`. To use your Mac instead, download `~/.ssh/fulcra` from Cloud Shell's menu (**Download**).
+
 ## 2. Connect and set up (Mac Terminal)
 
 ```bash
