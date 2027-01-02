@@ -103,7 +103,7 @@ while true; do
   round=$((round + 1))
   for size in "${SIZES[@]}"; do
     for ad in "${ADS[@]}"; do
-      out=$(oci compute instance launch --compartment-id "$TENANCY" --availability-domain "$ad" \
+      out=$(oci --no-retry compute instance launch --compartment-id "$TENANCY" --availability-domain "$ad" \
         --display-name "$NAME" --shape "$SHAPE" --shape-config "$size" --image-id "$IMAGE" \
         --subnet-id "$SUBNET" --assign-public-ip true --ssh-authorized-keys-file "$KEY.pub" \
         --query 'data.id' --raw-output 2>&1)
