@@ -42,8 +42,12 @@ fi
 # --- SSH key ---------------------------------------------------------------------------------
 if [ ! -f "$KEY" ]; then
   say "Making an SSH key in Cloud Shell ($KEY)"
-  mkdir -p ~/.ssh && ssh-keygen -q -t ed25519 -N '' -C fulcra -f "$KEY"
+  mkdir -p ~/.ssh
+  # Cloud Shell runs in FIPS mode, which refuses ed25519 keys: use RSA there.
+  ssh-keygen -q -t ed25519 -N '' -C fulcra -f "$KEY" 2>/dev/null ||
+    ssh-keygen -q -t rsa -b 4096 -N '' -C fulcra -f "$KEY"
 fi
+[ -f "$KEY.pub" ] || { say "Could not make the SSH key ($KEY.pub)."; exit 1; }
 
 # --- Network (once) --------------------------------------------------------------------------
 VCN=$(q network vcn list --compartment-id "$TENANCY" --display-name fulcra-vcn \
